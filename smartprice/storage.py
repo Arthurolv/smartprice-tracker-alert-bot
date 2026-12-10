@@ -44,13 +44,15 @@ def save_quotes(connection: sqlite3.Connection, quotes: pd.DataFrame, products: 
         )
 
 
-def read_history(connection: sqlite3.Connection, app_id: int, through_day: str) -> pd.DataFrame:
+def read_history(
+    connection: sqlite3.Connection, app_id: int, through_day: str, from_day: str = ""
+) -> pd.DataFrame:
     return pd.read_sql_query(
         """
-        SELECT day, price_cents FROM price_history WHERE app_id = ? AND day <= ? ORDER BY day
+        SELECT day, price_cents FROM price_history WHERE app_id = ? AND day BETWEEN ? AND ? ORDER BY day
         """,
         connection,
-        params=(app_id, through_day),
+        params=(app_id, from_day, through_day),
         parse_dates=["day"],
         index_col="day",
     )

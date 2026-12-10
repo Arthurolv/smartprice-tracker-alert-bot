@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10121a">
+  <title>SmartPrice — Radar de preços</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/dashboard.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-content">
+      <a class="brand" href="/" aria-label="SmartPrice, página inicial"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> Smart<span>Price</span></a>
+      <nav aria-label="Links do projeto">
+        <a href="/docs">Documentação da API</a>
+        <a href="https://github.com/Arthurolv/smartprice-tracker-alert-bot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>Radar de preços</h1>
+        <p>Acompanhe o histórico dos jogos monitorados e veja quando o preço atinge o alvo.</p>
+      </div>
+      <span id="last-update" class="last-update"></span>
+    </div>
+
+    <dl class="overview" aria-label="Resumo do monitoramento">
+      <div><dt>Jogos monitorados</dt><dd id="product-count">—</dd></div>
+      <div><dt>No preço-alvo</dt><dd id="deal-count">—</dd></div>
+      <div><dt>Menor preço atual</dt><dd id="best-price">—</dd></div>
+    </dl>
+
+    <p id="dashboard-status" class="notice" role="status">Carregando os jogos monitorados…</p>
+    <button id="retry" class="button" type="button" hidden>Tentar novamente</button>
+
+    <div id="workspace" class="workspace" hidden>
+      <section class="detail" id="detail" aria-labelledby="game-name">
+        <div class="game">
+          <img id="cover" alt="" hidden>
+          <div class="game-copy">
+            <span class="source">Steam Brasil</span>
+            <h2 id="game-name"></h2>
+            <div class="game-price"><strong id="current-price"></strong><span id="classification" class="tag" hidden></span></div>
+          </div>
+          <a id="store-link" class="button button-primary" target="_blank" rel="noopener noreferrer">Ver na Steam</a>
+        </div>
+        <div class="detail-body">
+          <dl class="metrics" aria-label="Referências de preço">
+            <div><dt>Mínimo observado</dt><dd id="min-price">—</dd></div>
+            <div><dt>Média de 30 dias</dt><dd id="mean-price">—</dd></div>
+            <div><dt>Preço-alvo</dt><dd id="target-price">—</dd></div>
+          </dl>
+          <div class="chart-title">
+            <h3>Histórico de preço</h3>
+            <div id="periods" class="segmented" role="group" aria-label="Período do gráfico">
+              <button type="button" data-days="7" aria-pressed="false">7 dias</button>
+              <button type="button" data-days="30" aria-pressed="true">30 dias</button>
+              <button type="button" data-days="90" aria-pressed="false">90 dias</button>
+            </div>
+          </div>
+          <div id="plot" class="plot">
+            <canvas id="chart" role="img" aria-label="Gráfico de histórico de preço em reais"></canvas>
+            <p id="chart-status" class="chart-status" role="status" hidden></p>
+            <output id="chart-tooltip" class="tooltip" hidden></output>
+          </div>
+          <ul class="legend" aria-label="Legenda do gráfico">
+            <li><i></i>Preço observado</li><li><i></i>Média de 30 dias</li><li><i></i>Preço-alvo</li>
+          </ul>
+          <details id="price-table" class="price-table" hidden>
+            <summary>Ver dados do gráfico</summary>
+            <table>
+              <thead><tr><th scope="col">Data</th><th scope="col">Preço</th><th scope="col">Média de 30 dias</th></tr></thead>
+              <tbody id="price-rows"></tbody>
+            </table>
+          </details>
+        </div>
+      </section>
+      <aside class="watchlist" aria-labelledby="watchlist-title">
+        <h2 id="watchlist-title">Jogos monitorados</h2>
+        <label class="sr-only" for="search">Buscar jogo</label>
+        <input id="search" type="search" placeholder="Buscar jogo">
+        <div id="filters" class="segmented" role="group" aria-label="Filtrar jogos">
+          <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" data-filter="deals" aria-pressed="false">No preço-alvo</button>
+        </div>
+        <ul id="games" class="games"></ul>
+        <p id="filter-empty" class="notice" role="status" hidden>Nenhum jogo corresponde ao filtro.</p>
+      </aside>
+    </div>
+  </main>
+  <footer class="shell">Fonte dos preços <span>Steam Brasil</span></footer>
+</body>
+</html>

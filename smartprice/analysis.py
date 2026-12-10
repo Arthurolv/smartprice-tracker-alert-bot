@@ -15,11 +15,14 @@ class Analysis:
     episode_start: str | None
 
 
+def moving_average_30d(prices: pd.Series) -> pd.Series:
+    # Para o dia D, a referência usa [D - 30 dias, D), com peso igual por observação.
+    return prices.rolling("30D", closed="left").mean()
+
+
 def analyze(history: pd.DataFrame, target: int) -> tuple[Analysis, pd.Series]:
     prices = history["price_cents"]
-    # Para o dia D, a referência usa [D - 30 dias, D), com peso igual por observação.
-    rolling = prices.rolling("30D", closed="left")
-    moving_average = rolling.mean()
+    moving_average = moving_average_30d(prices)
     current = int(prices.iloc[-1])
     last_day = prices.index[-1]
     window = prices.loc[(prices.index >= last_day - pd.Timedelta(days=30)) & (prices.index < last_day)]

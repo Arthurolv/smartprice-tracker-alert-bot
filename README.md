@@ -6,6 +6,8 @@
 
 Monitore jogos na Steam Brasil e descubra se o preço atual está baixo em relação ao histórico observado. O pipeline coleta preços em reais, valida os dados com Pandas, guarda uma observação por produto e dia no SQLite e gera gráficos com Matplotlib. Quando o preço atinge o alvo informado, o Discord recebe o link da loja, as estatísticas e o gráfico.
 
+![Dashboard do SmartPrice mostrando o histórico de preços de Hades](docs/dashboard.jpg)
+
 ## Arquitetura
 
 ```mermaid
@@ -14,6 +16,8 @@ flowchart LR
     Steam --> Pandas["Tratamento · Pandas"]
     Demo["Série fictícia · 90 dias"] --> Pandas
     Pandas --> SQLite[("SQLite · preços diários")]
+    SQLite --> API["FastAPI · API de consulta"]
+    API --> Dashboard["Dashboard · jogos e histórico"]
     SQLite --> Stats["Média móvel, mínimo e classificação"]
     Stats --> Plot["Matplotlib · PNG por produto"]
     Stats --> Target{"Preço no alvo?"}
@@ -33,12 +37,21 @@ flowchart LR
 ├── .gitignore
 ├── config/
 │   └── products.json
+├── docs/
+│   └── dashboard.jpg
+├── frontend/
+│   ├── index.html
+│   ├── styles.css
+│   ├── dashboard.js
+│   └── price-chart.js
 ├── requirements.txt
+├── requirements-api.txt
 ├── README.md
 ├── smartprice/
 │   ├── __init__.py
 │   ├── __main__.py       # CLI e orquestração
 │   ├── analysis.py       # Média móvel, classificação e início do período de oferta
+│   ├── api.py            # API de consulta aos preços e ao histórico
 │   ├── reporting.py      # Gráfico e webhook Discord
 │   ├── schema.sql        # Tabelas e chaves do SQLite
 │   ├── sources.py        # Steam, catálogo e série fictícia
@@ -90,6 +103,28 @@ O coletor consulta o endpoint público da Steam Store para o Brasil, usa o preç
 O gatilho do alerta é o preço-alvo, independentemente da classificação. A primeira observação igual ou abaixo do alvo abre um período elegível. O envio confirmado é registrado no SQLite. Uma observação acima do alvo encerra o período e habilita um novo alerta na próxima queda. Dias sem preço mantêm o último estado observado. Uma falha de envio permite uma nova tentativa enquanto o preço coletado continuar elegível. Se a entrega ocorrer e a confirmação ou a gravação se perder, uma reexecução pode repetir a mensagem.
 
 O banco usa `products` para o catálogo observado, `price_history` para o instantâneo diário e `sent_alerts` para as entregas confirmadas. Uma nova coleta no mesmo dia atualiza a observação desse produto. O dia de referência usa o fuso `America/Sao_Paulo`.
+
+## Executar o dashboard e a API
+
+Na raiz do projeto, com o ambiente virtual ativo, instale as dependências da API e inicie o servidor:
+
+```bash
+python -m pip install -r requirements-api.txt
+python -m uvicorn smartprice.api:app --reload
+```
+
+Abra o [dashboard](http://127.0.0.1:8000/) para buscar jogos, filtrar os que atingiram o preço-alvo e comparar o histórico de 7, 30 ou 90 dias. A [documentação interativa](http://127.0.0.1:8000/docs) permite testar as rotas. O mesmo servidor entrega a interface e a API.
+
+A API usa `data/prices.sqlite3` por padrão. Para testar com dados fictícios, execute `python -m smartprice --demo` e configure `SMARTPRICE_DB_PATH=data/demo.sqlite3` no `.env` antes de iniciar o servidor. Se o arquivo SQLite estiver indisponível, as rotas de consulta retornam HTTP 503.
+
+| Rota GET | Resposta |
+| --- | --- |
+| `/health` | Verifica se a API consegue consultar o banco. |
+| `/api/v1/products` | Lista produtos com o último preço observado, a data e a situação do preço-alvo. |
+| `/api/v1/products/{app_id}` | Inclui a classificação, a média de 30 dias e o mínimo observado. |
+| `/api/v1/products/{app_id}/history?days=30` | Série de preços diários e média móvel para os últimos 1 a 365 dias, contados a partir da última observação do produto. |
+
+As respostas retornam valores em centavos e datas no formato `AAAA-MM-DD`. Na série diária, dias sem coleta ficam ausentes e a média é `null` quando falta histórico para calculá-la. Para integrar um frontend servido em outra origem, configure `SMARTPRICE_CORS_ORIGINS` com as URLs permitidas, separadas por vírgula. A coleta e os alertas são executados pelo pipeline diário.
 
 ## Agendar com GitHub Actions
 
