@@ -37,6 +37,7 @@ h1, h2, h3, p, ul, dl, dd { margin: 0; }
 .intro { align-items: end; margin: 38px 0 25px; }
 .intro h1 { font-size: clamp(2.35rem, 5vw, 3.35rem); line-height: 1.08; letter-spacing: -.055em; }
 .intro p { margin-top: 9px; color: var(--muted); }
+.intro-actions { display: grid; justify-items: end; gap: 8px; }
 .last-update { white-space: nowrap; color: var(--muted); font-size: .875rem; }
 .last-update:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; vertical-align: 2px; border-radius: 50%; background: var(--green); }
 
@@ -63,6 +64,23 @@ dd { font-weight: 690; font-size: 1.48rem; letter-spacing: -.03em; font-variant-
 .button { display: inline-flex; justify-content: center; align-items: center; text-align: center; min-height: 42px; padding: 8px 15px; border-radius: 8px; border: 1px solid var(--line); background: #252a3b; color: #fff; font-size: .875rem; font-weight: 650; white-space: nowrap; }
 .button-primary { border-color: #cabaff; background: #c6b7ff; color: #1b1333; }
 .button:hover { filter: brightness(1.13); }
+.button:disabled { cursor: wait; opacity: .65; filter: none; }
+.steam-search { margin-bottom: 24px; padding: 20px 23px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.steam-search h2 { margin-bottom: 12px; font-size: 1.2rem; }
+.steam-form label { display: block; margin-bottom: 5px; font-size: .875rem; font-weight: 610; }
+.steam-form-row { display: flex; gap: 8px; max-width: 620px; }
+.steam-form input { min-width: 0; width: 100%; min-height: 42px; padding: 8px 11px; color: #fff; background: #121520; border: 1px solid #41475b; border-radius: 8px; }
+.steam-form input::placeholder { color: #9da6bc; }
+.steam-results { list-style: none; padding: 0; }
+.steam-results li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.steam-results li:first-child { margin-top: 9px; }
+.steam-results strong { display: block; overflow-wrap: anywhere; font-size: .96rem; }
+.steam-results li span, #target-help { color: var(--muted); font-size: .875rem; }
+.watch-form { padding-top: 14px; }
+.currency-input { position: relative; width: 155px; }
+.currency-input span { position: absolute; top: 10px; left: 10px; color: var(--muted); pointer-events: none; }
+.currency-input input { padding-left: 35px; }
+#target-help { margin-top: 6px; }
 .detail-body { padding: 20px 26px; }
 .metrics { gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .metrics dd { margin-top: 3px; font-size: 1.22rem; }
@@ -115,7 +133,8 @@ footer span { color: #e6e9f1; margin-left: 6px; }
   .topbar nav { gap: 12px; }
   .topbar nav a:first-child { display: none; }
   .intro { display: block; margin-top: 25px; }
-  .last-update:not(:empty) { display: inline-block; margin-top: 10px; }
+  .intro-actions { justify-items: start; margin-top: 13px; }
+  .steam-search { padding: 15px; }
   .overview { gap: 6px; }
   .overview > div { padding: 10px 8px; }
   .overview dd { font-size: 1.13rem; }

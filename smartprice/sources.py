@@ -12,6 +12,7 @@ from urllib3.util import Retry
 
 
 STEAM_DETAILS = "https://store.steampowered.com/api/appdetails"
+STEAM_SEARCH = "https://store.steampowered.com/api/storesearch/"
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,37 @@ class Quote:
     day: date
     cents: int
     currency: str
+
+
+@dataclass(frozen=True)
+class StoreResult:
+    app_id: int
+    name: str
+    price_cents: int | None
+
+
+def search_steam(query: str) -> list[StoreResult]:
+    response = requests.get(
+        STEAM_SEARCH, params={"term": query, "cc": "br", "l": "portuguese"}, timeout=(4, 8)
+    )
+    response.raise_for_status()
+    payload = response.json()
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        raise ValueError("Formato inesperado na busca da Steam.")
+    results = {}
+    for item in items:
+        if not isinstance(item, dict) or item.get("type") != "app":
+            continue
+        app_id, name = item.get("id"), item.get("name")
+        if type(app_id) is not int or not 0 < app_id <= 2**32 - 1 or not isinstance(name, str) or not name.strip():
+            continue
+        price = item.get("price")
+        cents = price.get("final") if isinstance(price, dict) and price.get("currency") == "BRL" else None
+        results[app_id] = StoreResult(app_id, name.strip(), cents if type(cents) is int and cents >= 0 else None)
+        if len(results) == 8:
+            break
+    return list(results.values())
 
 
 def load_products(path: Path) -> list[Product]:
@@ -55,9 +87,11 @@ def load_products(path: Path) -> list[Product]:
     return products
 
 
-def collect_steam(products: list[Product], day: date) -> tuple[list[Quote], dict[int, str]]:
+def collect_steam(
+    products: list[Product], day: date, *, games_only: bool = False
+) -> tuple[list[Quote], dict[int, str]]:
     retry = Retry(
-        total=2, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504),
+        total=0 if games_only else 2, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504),
         allowed_methods={"GET"}, respect_retry_after_header=True,
     )
     quotes = []
@@ -78,6 +112,8 @@ def collect_steam(products: list[Product], day: date) -> tuple[list[Quote], dict
                 if app["success"] is not True:
                     raise ValueError("a Steam não retornou dados do jogo")
                 details = app["data"]
+                if games_only and details.get("type") != "game":
+                    raise ValueError("o item não é um jogo base da Steam")
                 price = details.get("price_overview")
                 if not isinstance(price, dict):
                     raise ValueError("sem preço de compra publicado")

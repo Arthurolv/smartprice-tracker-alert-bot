@@ -2,12 +2,13 @@
 
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import logging
 import os
 from pathlib import Path
 import sqlite3
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Path as PathParam, Query, Request
@@ -15,10 +16,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import pandas as pd
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+import requests
 
 from .analysis import analyze, moving_average_30d
-from .storage import read_history
+from .sources import Product, StoreResult, collect_steam, search_steam
+from .storage import open_database, read_history, save_quotes
+from .transform import clean_quotes
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,6 +44,11 @@ PRODUCT_SNAPSHOTS = """
 
 class Health(BaseModel):
     status: str
+
+
+class WatchRequest(BaseModel):
+    app_id: int = Field(gt=0, le=2**32 - 1, strict=True)
+    target_cents: int = Field(ge=0, le=2**31 - 1, strict=True)
 
 
 class ProductSnapshot(BaseModel):
@@ -118,6 +127,44 @@ def create_app(database_path: Path | None = None) -> FastAPI:
         with read_database(database) as connection:
             connection.execute(PRODUCT_SNAPSHOTS + " LIMIT 0")
         return Health(status="ok")
+
+    @app.get("/api/v1/steam/search", summary="Pesquisar o catálogo da Steam Brasil")
+    def search_store(q: Annotated[str, Query(min_length=2, max_length=100)]) -> list[StoreResult]:
+        query = q.strip()
+        if len(query) < 2:
+            raise HTTPException(status_code=422, detail="Digite pelo menos dois caracteres.")
+        try:
+            return search_steam(query)
+        except (requests.RequestException, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="A Steam está indisponível para busca. Tente novamente.") from exc
+
+    @app.post("/api/v1/products", status_code=201, summary="Cadastrar um jogo pelo painel local")
+    def watch_product(payload: WatchRequest, request: Request) -> ProductSnapshot:
+        loopback = {"localhost", "127.0.0.1", "::1"}
+        if (
+            request.client is None
+            or request.client.host not in loopback
+            or request.url.hostname not in loopback
+            or request.headers.get("origin") != str(request.base_url).rstrip("/")
+        ):
+            raise HTTPException(status_code=403, detail="Cadastre jogos pelo painel aberto no endereço local.")
+        product = Product(payload.app_id, payload.target_cents)
+        day = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+        quotes, failures = collect_steam([product], day, games_only=True)
+        cleaned, _ = clean_quotes(quotes)
+        if cleaned.empty:
+            reason = failures.get(product.app_id)
+            if reason and reason.startswith("requisição Steam falhou"):
+                raise HTTPException(status_code=502, detail="Falha ao consultar o jogo na Steam. Tente novamente.")
+            raise HTTPException(status_code=422, detail="Escolha um jogo base com preço de compra publicado em reais.")
+        with closing(open_database(database)) as connection:
+            # Mantém a verificação de duplicidade e a gravação na mesma transação.
+            connection.execute("BEGIN IMMEDIATE")
+            if connection.execute("SELECT 1 FROM products WHERE app_id = ?", (product.app_id,)).fetchone():
+                raise HTTPException(status_code=409, detail="Este jogo já está no histórico do SmartPrice.")
+            save_quotes(connection, cleaned, [product], dashboard_app_id=product.app_id)
+            connection.row_factory = sqlite3.Row
+            return get_product(connection, product.app_id)
 
     @app.get("/api/v1/products", summary="Listar produtos e preços observados")
     def list_products() -> list[ProductSnapshot]:

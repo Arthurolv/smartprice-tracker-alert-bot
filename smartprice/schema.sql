@@ -20,3 +20,7 @@ CREATE TABLE IF NOT EXISTS sent_alerts (
     sent_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (app_id, target_cents, episode_start)
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS dashboard_watchlist (
+    app_id INTEGER PRIMARY KEY REFERENCES products(app_id)
+);

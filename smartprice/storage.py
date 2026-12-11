@@ -17,7 +17,10 @@ def open_database(path: Path) -> sqlite3.Connection:
     return connection
 
 
-def save_quotes(connection: sqlite3.Connection, quotes: pd.DataFrame, products: list[Product]) -> None:
+def save_quotes(
+    connection: sqlite3.Connection, quotes: pd.DataFrame, products: list[Product],
+    *, dashboard_app_id: int | None = None,
+) -> None:
     catalog = {product.app_id: product for product in products}
     latest = quotes.drop_duplicates("app_id", keep="last")
     with connection:
@@ -42,6 +45,22 @@ def save_quotes(connection: sqlite3.Connection, quotes: pd.DataFrame, products: 
             """,
             ((row.app_id, row.day, row.cents) for row in quotes.itertuples(index=False)),
         )
+        if dashboard_app_id is not None:
+            connection.execute(
+                "INSERT INTO dashboard_watchlist (app_id) VALUES (?) ON CONFLICT DO NOTHING",
+                (dashboard_app_id,),
+            )
+
+
+def read_dashboard_products(connection: sqlite3.Connection) -> list[Product]:
+    rows = connection.execute(
+        """
+        SELECT p.app_id, p.target_cents
+        FROM dashboard_watchlist w JOIN products p ON p.app_id = w.app_id
+        ORDER BY p.app_id
+        """
+    )
+    return [Product(app_id, target) for app_id, target in rows]
 
 
 def read_history(

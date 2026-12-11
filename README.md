@@ -43,7 +43,8 @@ flowchart LR
 │   ├── index.html
 │   ├── styles.css
 │   ├── dashboard.js
-│   └── price-chart.js
+│   ├── price-chart.js
+│   └── steam-search.js
 ├── requirements.txt
 ├── requirements-api.txt
 ├── README.md
@@ -115,16 +116,21 @@ python -m uvicorn smartprice.api:app --reload
 
 Abra o [dashboard](http://127.0.0.1:8000/) para buscar jogos, filtrar os que atingiram o preço-alvo e comparar o histórico de 7, 30 ou 90 dias. A [documentação interativa](http://127.0.0.1:8000/docs) permite testar as rotas. O mesmo servidor entrega a interface e a API.
 
+Para adicionar outro jogo sem editar o catálogo, abra **Buscar na Steam** no dashboard local, pesquise pelo nome, selecione **Definir alvo** e informe quanto quer pagar. O painel salva o jogo e o primeiro preço no SQLite. Rode `python -m smartprice` para continuar a coleta local nesse banco. Se configurar `SMARTPRICE_DB_PATH` no `.env`, o dashboard e a coleta real usam esse caminho. O GitHub Actions coleta a partir do catálogo e do SQLite disponíveis no repositório. Os cadastros feitos no seu computador ficam no banco local.
+
 A API usa `data/prices.sqlite3` por padrão. Para testar com dados fictícios, execute `python -m smartprice --demo` e configure `SMARTPRICE_DB_PATH=data/demo.sqlite3` no `.env` antes de iniciar o servidor. Se o arquivo SQLite estiver indisponível, as rotas de consulta retornam HTTP 503.
 
 | Rota GET | Resposta |
 | --- | --- |
 | `/health` | Verifica se a API consegue consultar o banco. |
 | `/api/v1/products` | Lista produtos com o último preço observado, a data e a situação do preço-alvo. |
+| `/api/v1/steam/search?q=fc+27` | Busca no catálogo da Steam Brasil por nome. |
 | `/api/v1/products/{app_id}` | Inclui a classificação, a média de 30 dias e o mínimo observado. |
 | `/api/v1/products/{app_id}/history?days=30` | Série de preços diários e média móvel para os últimos 1 a 365 dias, contados a partir da última observação do produto. |
 
 As respostas retornam valores em centavos e datas no formato `AAAA-MM-DD`. Na série diária, dias sem coleta ficam ausentes e a média é `null` quando falta histórico para calculá-la. Para integrar um frontend servido em outra origem, configure `SMARTPRICE_CORS_ORIGINS` com as URLs permitidas, separadas por vírgula. A coleta e os alertas são executados pelo pipeline diário.
+
+O cadastro pelo painel usa `POST /api/v1/products` com `app_id` e `target_cents`. A rota exige o mesmo endereço local da interface e um jogo base com preço publicado em reais.
 
 ## Agendar com GitHub Actions
 

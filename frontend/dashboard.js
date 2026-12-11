@@ -1,4 +1,5 @@
 import { formatPrice, PriceChart } from "./price-chart.js";
+import { setupSteamSearch } from "./steam-search.js";
 
 const elements = Object.fromEntries([...document.querySelectorAll("[id]")].map((element) => [element.id, element]));
 const setText = (id, text) => { elements[id].textContent = text; };
@@ -203,4 +204,21 @@ elements.periods.addEventListener("click", (event) => {
     loadHistory();
   }
 });
+setupSteamSearch(
+  (appId) => state.products.some((product) => product.app_id === appId),
+  (product) => {
+    state.products.push(product);
+    state.products.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    displayOverview();
+    fillWatchlist();
+    elements["dashboard-status"].hidden = true;
+    elements.retry.hidden = true;
+    elements.workspace.hidden = false;
+    elements.search.value = "";
+    state.filter = "all";
+    setControls(elements.filters, "filter", state.filter);
+    selectProduct(product);
+    filterProducts();
+  },
+);
 loadDashboard();

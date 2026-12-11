@@ -24,8 +24,33 @@
         <h1>Radar de preços</h1>
         <p>Acompanhe o histórico dos jogos monitorados e veja quando o preço atinge o alvo.</p>
       </div>
-      <span id="last-update" class="last-update"></span>
+      <div class="intro-actions">
+        <button id="open-steam-search" class="button button-primary" type="button" aria-expanded="false" aria-controls="steam-search">Buscar na Steam</button>
+        <span id="last-update" class="last-update"></span>
+      </div>
     </div>
+
+    <section id="steam-search" class="steam-search" aria-labelledby="steam-search-title" hidden>
+      <h2 id="steam-search-title">Adicionar jogo ao monitoramento</h2>
+      <form id="store-search-form" class="steam-form" role="search" aria-label="Busca no catálogo da Steam">
+        <label for="store-query">Nome do jogo na Steam</label>
+        <div class="steam-form-row">
+          <input id="store-query" name="q" type="search" placeholder="Ex.: FC 27" required minlength="2" maxlength="100">
+          <button class="button button-primary">Pesquisar</button>
+        </div>
+      </form>
+      <p id="steam-status" class="notice" role="status" hidden></p>
+      <ul id="steam-results" class="steam-results"></ul>
+      <form id="watch-form" class="steam-form watch-form" hidden>
+        <label id="target-label" for="watch-target">Preço-alvo</label>
+        <div class="steam-form-row">
+          <div class="currency-input"><span aria-hidden="true">R$</span><input id="watch-target" type="text" inputmode="decimal" required maxlength="11" placeholder="150,00" aria-describedby="target-help"></div>
+          <button class="button button-primary">Monitorar</button>
+        </div>
+        <p id="target-help">O valor que você quer pagar, em reais.</p>
+        <p id="watch-status" class="notice" role="status" hidden></p>
+      </form>
+    </section>
 
     <dl class="overview" aria-label="Resumo do monitoramento">
       <div><dt>Jogos monitorados</dt><dd id="product-count">—</dd></div>
@@ -80,8 +105,8 @@
       </section>
       <aside class="watchlist" aria-labelledby="watchlist-title">
         <h2 id="watchlist-title">Jogos monitorados</h2>
-        <label class="sr-only" for="search">Buscar jogo</label>
-        <input id="search" type="search" placeholder="Buscar jogo">
+        <label class="sr-only" for="search">Filtrar jogos monitorados</label>
+        <input id="search" type="search" placeholder="Filtrar jogos monitorados">
         <div id="filters" class="segmented" role="group" aria-label="Filtrar jogos">
           <button type="button" data-filter="all" aria-pressed="true">Todos</button>
           <button type="button" data-filter="deals" aria-pressed="false">No preço-alvo</button>

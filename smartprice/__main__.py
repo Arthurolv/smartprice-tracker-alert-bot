@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 from .analysis import analyze, brl
 from .reporting import DeliveryError, render_chart, send_discord
 from .sources import collect_steam, demo_data, load_products
-from .storage import open_database, read_history, save_quotes, send_once
+from .storage import open_database, read_dashboard_products, read_history, save_quotes, send_once
 from .transform import clean_quotes
 
 
@@ -27,7 +27,8 @@ def run(args: argparse.Namespace) -> int:
     day = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     day_text = day.isoformat()
     mode = "demo" if args.demo else "steam"
-    database = args.db or ROOT / "data" / ("demo.sqlite3" if args.demo else "prices.sqlite3")
+    default_db = "data/demo.sqlite3" if args.demo else os.getenv("SMARTPRICE_DB_PATH", "data/prices.sqlite3")
+    database = args.db or ROOT / default_db
     chart_dir = args.chart_dir or ROOT / "charts" / mode
     webhook = "" if args.demo else os.getenv("DISCORD_WEBHOOK_URL", "").strip()
 
@@ -36,6 +37,10 @@ def run(args: argparse.Namespace) -> int:
         failures = {}
     else:
         products = load_products(args.products)
+        if database.is_file():
+            with closing(open_database(database)) as connection:
+                saved = read_dashboard_products(connection)
+            products = list({product.app_id: product for product in products + saved}.values())
         raw, failures = collect_steam(products, day)
 
     quotes, rejected = clean_quotes(raw)
